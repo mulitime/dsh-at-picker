@@ -4,18 +4,18 @@
   "description": "DSH web input plugin: type '@' in the composer to pick workspace files/folders and insert their relative paths.",
   "type": "module",
   "main": "lib/index.js",
-  "types": "lib/types/index.d.ts",
+  "types": "lib/index.d.ts",
   "exports": {
     ".": {
-      "types": "./lib/types/index.d.ts",
+      "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     },
     "./types": {
-      "types": "./lib/types/types.d.ts",
-      "default": "./lib/types/types.js"
+      "types": "./lib/types.d.ts",
+      "default": "./lib/types.js"
     },
     "./client": {
-      "types": "./lib/types/client.d.ts",
+      "types": "./lib/client.d.ts",
       "default": "./lib/client.js"
     },
     "./typert": {
@@ -45,8 +45,12 @@
     "LICENSE"
   ],
   "scripts": {
-    "bundle": "tsdown",
-    "watch": "tsdown --watch"
+    "build": "node build.mjs",
+    "prepublishOnly": "npm run build",
+    "watch": "node build.mjs --watch"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "license": "MIT",
   "peerDependencies": {
@@ -55,7 +59,12 @@
     "@deepseek-ai/dsh-fs": "^0.1.0-rc.6",
     "@deepseek-ai/dsh-client-runtime": "^0.1.0-rc.6",
     "@deepseek-ai/dsh-client-connection": "^0.1.0-rc.6",
-    "@deepseek-ai/dsh-client-ui-input-trigger": "^0.1.0-rc.6"
+    "@deepseek-ai/dsh-client-ui-input-trigger": "^0.1.0-rc.6",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
   },
   "keywords": [
     "dsh",

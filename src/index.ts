@@ -7,11 +7,30 @@
  * typert-loader through the package's `./typert` export) registers the schema.
  *
  * Read-only: every path is clamped to the session workspace root.
+ *
+ * Note: the cordis Context augmentations for `sandboxPolicy`/`fs`/`sessions`
+ * live in the @deepseek-ai service packages, so this standalone build types
+ * them structurally (see HostServices) instead of importing the augmentations.
  */
-import { Context, Session } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { FsDirEntry, FsTarget } from '@deepseek-ai/dsh-fs'
-import { AtpEntry, AtpListRequest, AtpListResult } from './types.ts'
+import type { FsDirEntry, FsTarget } from '@deepseek-ai/dsh-fs'
+import type { AtpEntry, AtpListRequest, AtpListResult } from './types.js'
+
+/** Structural view of the host services this service uses. */
+type HostServices = {
+  sandboxPolicy: {
+    workspaceRoot: string
+    resolve(request: { session?: unknown }): { workspaceRoot: string }
+  }
+  fs: {
+    resolve(path: string): Promise<FsTarget>
+    listDir(target: FsTarget, signal?: AbortSignal): Promise<readonly FsDirEntry[]>
+  }
+  sessions: {
+    get(id: string): { header?: { cwd?: string } } | undefined
+  }
+}
 
 const sepOf = (root: string): '/' | '\\' => (root.includes('\\') ? '\\' : '/')
 const joinSeg = (base: string, seg: string, sep: string): string =>
@@ -67,20 +86,21 @@ export class AtFilePickerService extends TypertRemoteService {
   @Remote('listWorkspace')
   async listWorkspace(request: AtpListRequest): Promise<AtpListResult> {
     const { query, sessionId } = request
+    const services = this.ctx as unknown as HostServices
 
     // The session cwd IS the workspace boundary; the static service root is
     // only a fallback for agentless calls.
-    let session: Session | undefined
+    let session: { header?: { cwd?: string } } | undefined
     try {
-      session = sessionId ? this.ctx.sessions.get(sessionId) : undefined
+      session = sessionId ? services.sessions.get(sessionId) : undefined
     } catch {
       session = undefined
     }
     let root = ''
     try {
-      root = String(this.ctx.sandboxPolicy.resolve({ session }).workspaceRoot || '')
+      root = String(services.sandboxPolicy.resolve({ session }).workspaceRoot || '')
     } catch {
-      root = String(this.ctx.sandboxPolicy.workspaceRoot || '')
+      root = String(services.sandboxPolicy.workspaceRoot || '')
     }
     if (!root) return { ok: false, error: 'no workspace root' }
 
@@ -100,8 +120,8 @@ export class AtFilePickerService extends TypertRemoteService {
 
     const scanDir = async (dir: string): Promise<readonly FsDirEntry[] | null> => {
       try {
-        const target: FsTarget = await this.ctx.fs.resolve(dir)
-        return await this.ctx.fs.listDir(target)
+        const target: FsTarget = await services.fs.resolve(dir)
+        return await services.fs.listDir(target)
       } catch {
         return null
       }

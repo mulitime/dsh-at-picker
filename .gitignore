@@ -1,6 +1,8 @@
 node_modules/
 lib/
 dist/
+.npm-cache/
+tsconfig.build.json
 *.tsbuildinfo
 .DS_Store
 *.log
