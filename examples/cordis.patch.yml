@@ -1,0 +1,12 @@
+# 示例：把 dsh-at-picker 装入 DSH web profile
+#
+# 用法：将下面的内容合并进你的 profile 的 cordis.patch.yml
+# （例如 C:\Users\<you>\.dsh\profiles\web\cordis.patch.yml）。
+# 前提：dsh-at-picker 已构建（lib/ 存在）并安装为该 profile 的依赖
+# （node_modules 或本地 workspace 包）。
+#
+# 之后需要重建 Web 客户端产物并刷新页面。
+
+- insert:
+    - id: at-picker
+      name: 'dsh-at-picker'
