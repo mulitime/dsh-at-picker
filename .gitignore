@@ -1,6 +1,7 @@
 node_modules/
 lib/
 dist/
+.build/
 .npm-cache/
 tsconfig.build.json
 *.tsbuildinfo

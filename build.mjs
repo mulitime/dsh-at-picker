@@ -88,20 +88,22 @@ export default TYPERT_REMOTE
 function build() {
   rmSync(join(root, 'lib'), { recursive: true, force: true })
   mkdirSync(join(root, 'lib'), { recursive: true })
+  mkdirSync(join(root, '.build'), { recursive: true })
 
   // 1. Host + types + host typert via tsc (standard decorators preserved).
   writeFileSync(join(root, 'tsconfig.build.json'), JSON.stringify(tsconfig, null, 2))
   execSync('node node_modules/typescript/bin/tsc -p tsconfig.build.json', { cwd: root, stdio: 'inherit' })
 
   // 2. Browser bundle via esbuild, wrapped in the DSH __ModuleLoader__ format.
+  //    The esbuild temp output lives OUTSIDE lib/ (.build/, gitignored and not
+  //    in the npm "files" allow-list) so it can never leak into the tarball.
   execSync(
-    'node node_modules/esbuild/bin/esbuild src/client.ts --bundle --format=cjs --platform=browser --outfile=lib/.client.bundle.js',
+    'node node_modules/esbuild/bin/esbuild src/client.ts --bundle --format=cjs --platform=browser --outfile=.build/client.bundle.js',
     { cwd: root, stdio: 'inherit' },
   )
-  const bundle = readFileSync(join(root, 'lib/.client.bundle.js'), 'utf8')
+  const bundle = readFileSync(join(root, '.build/client.bundle.js'), 'utf8')
   const wrapped = `window.__ModuleLoader__.load({\n  id: "dsh-at-picker",\n  factory: (require) => {\n    var module = { exports: {} };\n    var exports = module.exports;\n    Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });\n${bundle}\n    return module.exports;\n  }\n});\n`
   writeFileSync(join(root, 'lib/client.js'), wrapped)
-  rmSync(join(root, 'lib/.client.bundle.js'), { force: true })
 
   // 3. Hand-maintained stubs for the bundled entries.
   writeFileSync(join(root, 'lib/client.d.ts'), clientDts)
