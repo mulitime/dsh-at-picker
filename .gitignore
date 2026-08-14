@@ -3,6 +3,7 @@ lib/
 dist/
 .build/
 .npm-cache/
+.npmrc
 tsconfig.build.json
 *.tsbuildinfo
 .DS_Store

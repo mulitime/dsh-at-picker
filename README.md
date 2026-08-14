@@ -31,7 +31,7 @@ DeepSeek Harness（DSH）Web 界面的输入插件：在对话框输入 `@`，�
 
 ## 正式安装（静态 DSH 插件包）
 
-本仓库按 DSH 官方双端插件包格式组织（对照 `@deepseek-ai/dsh-message-feedback` 等官方包）：
+本仓库按 DSH 官方双端插件包格式组织（对照 `@deepseek-ai/dsh-message-feedback` 等官方包），已发布到 npm：**`dsh-at-picker`**。
 
 | 文件 | 作用 |
 | --- | --- |
@@ -40,18 +40,23 @@ DeepSeek Harness（DSH）Web 界面的输入插件：在对话框输入 `@`，�
 | `src/typert.host.ts` | Host typert 贡献（`TYPERT`），由部署的 typert-loader 经 `./typert` 导出自动发现 |
 | `src/typert.remote-client.ts` | 客户端 typert 贡献（`TYPERT_REMOTE`），浏览器半 `$mount` 使用 |
 | `src/types.ts` | 共享线缆类型（`AtpListRequest` / `AtpListResult` / `AtpEntry`） |
+| `build.mjs` | 自包含构建（无需 DSH monorepo）：tsc 编译 Host + esbuild 打包 Client + `__ModuleLoader__` 包装 |
 
 ### 安装步骤
 
-1. **构建**：需要 DSH 工具链（`tsdown` bundler + `@deepseek-ai/dsh-typert-generator`），产出 `lib/` 目录。构建配置请对齐 DSH monorepo 中 `packages/client/*` 的约定（`dsh.client` 声明、`exports` 映射已在本包 `package.json` 中配好）。
-   > 注意：`src/typert.host.ts` / `src/typert.remote-client.ts` 目前是**手工维护的生成风格产物**（对照 generator 输出格式）。接入 generator 后应替换为其生成结果。
-2. **装入部署**：把包安装进 DSH profile 的依赖（如 `C:\Users\<you>\.dsh\profiles\web\node_modules` 或本地 workspace），然后在该 profile 的 `cordis.patch.yml` 追加（见 `examples/cordis.patch.yml`）：
+1. **构建**（仓库内已可自包含构建，无需 DSH monorepo 工具链）：
+   ```bash
+   npm install          # 安装 typescript + esbuild（构建用）
+   npm run build        # 产出 lib/
+   ```
+   类型解析默认指向本地 DSH profile 的 node_modules，可用环境变量覆盖：`DSH_NODE_MODULES=C:/path/to/profile/node_modules`。
+2. **装入部署**：把包安装进 DSH profile 的依赖（如 `C:\Users\<you>\.dsh\profiles` 下执行 `npm i dsh-at-picker`），然后在该 profile 的 `cordis.patch.yml` 追加（见 `examples/cordis.patch.yml`）：
    ```yaml
    - insert:
        - id: at-picker
          name: 'dsh-at-picker'
    ```
-3. **重建 Web 产物**并刷新页面（客户端插件需要重新打包进浏览器 bundle；开发期可用 `pnpm run dev:web` 的 HMR 链）。
+3. **重启 DSH**并刷新页面（client-modules 启动时扫描 `dsh.client` 声明并装载浏览器 bundle）。
 
 ### 行为约定与边界
 
@@ -64,7 +69,8 @@ DeepSeek Harness（DSH）Web 界面的输入插件：在对话框输入 `@`，�
 ## 开发状态
 
 - ✅ 已验证：动态插件原型 v3 的行为（深度搜索、chip 插入与序列化、写回相对路径）
-- ⚠️ 待验证：静态包的构建（tsdown + typert generator）与部署装载
+- ✅ 已发布：`dsh-at-picker@0.1.0`（npm），自包含构建可用（tsc + esbuild，无需 DSH monorepo）
+- ⚠️ 待实测：静态包装进 DSH profile 后的装载行为（`cordis.patch.yml` 行 + 重启）——typert 文件为手工维护的生成风格产物，需在真实部署验证
 - 发布前建议项：Host 出错时在菜单里返回可见的错误候选；截断提示（超过 50 项时提示继续输入）；消息侧 ref chip 的样式归类（当前消息渲染会把非 `@` 开头的 chip 归为 skill 类，仅外观问题）。
 
 ## License
